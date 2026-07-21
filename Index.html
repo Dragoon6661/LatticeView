@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Solid State & Crystal Studio (JEE / Olympiad / College Edition)</title>
+    <style>
+        :root {
+            --bg-main: #070a12;
+            --panel-bg: rgba(13, 20, 36, 0.88);
+            --panel-border: rgba(56, 189, 248, 0.25);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-rose: #f43f5e;
+            --accent-green: #10b981;
+            --accent-purple: #a855f7;
+            --void-td: #22c55e;
+            --void-oh: #f59e0b;
+            --void-cubic: #a855f7;
+            --void-tri: #ec4899;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg-main); color: var(--text-primary); overflow: hidden; width: 100vw; height: 100vh; display: flex; }
+
+        /* Viewport & Layout */
+        #viewport { flex: 1; position: relative; height: 100vh; }
+        
+        /* Fixed HUD Panel */
+        #info-hud {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 340px;
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 12px 36px rgba(0,0,0,0.6);
+            z-index: 20;
+            pointer-events: auto;
+        }
+
+        #info-hud h3 {
+            font-size: 1.05rem;
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hud-tag {
+            font-size: 0.68rem;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--accent-blue);
+            padding: 2px 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .stat-group { margin-bottom: 8px; }
+        .stat-group-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent-blue); margin: 6px 0 3px 0; font-weight: 700; }
+        
+        .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 3px; }
+        .stat-label { color: var(--text-secondary); }
+        .stat-val { font-weight: 600; font-family: monospace; color: var(--text-primary); text-align: right; }
+
+        /* Left Control Sidebar */
+        #sidebar {
+            width: 370px;
+            height: 100vh;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid var(--panel-border);
+            padding: 16px;
+            overflow-y: auto;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+        .app-header h2 { font-size: 1.15rem; color: #fff; background: linear-gradient(90deg, #38bdf8, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .control-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 12px;
+        }
+
+        .card-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--accent-blue); font-weight: 700; margin-bottom: 8px; }
+
+        .field-group { margin-bottom: 10px; }
+        .field-group:last-child { margin-bottom: 0; }
+        
+        label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 4px; }
+        select, input[type="number"], button {
+            width: 100%; padding: 7px 10px; background: #080c14; border: 1px solid var(--panel-border);
+            border-radius: 6px; color: #fff; font-size: 0.85rem; outline: none; transition: 0.2s;
+        }
+        select:focus, input[type="number"]:focus { border-color: var(--accent-blue); }
+
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .grid-3 input { text-align: center; }
+
+        /* Custom Checkbox Toggles */
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 3px 0; }
+        .toggle-row span { font-size: 0.82rem; color: var(--text-primary); }
+        .switch { position: relative; width: 32px; height: 16px; background: #334155; border-radius: 8px; transition: 0.3s; }
+        .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; background: #fff; border-radius: 50%; transition: 0.3s; }
+        input[type="checkbox"] { display: none; }
+        input[type="checkbox"]:checked + .switch { background: var(--accent-blue); }
+        input[type="checkbox"]:checked + .switch::after { transform: translateX(16px); }
+
+        /* Range Sliders */
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; background: #334155; border-radius: 2px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent-blue); cursor: pointer; }
+
+        /* Legend Panel */
+        .legend-grid { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 6px rgba(0,0,0,0.5); }
+
+        .btn-reset {
+            background: rgba(56, 189, 248, 0.12); border: 1px solid var(--accent-blue); color: var(--accent-blue);
+            font-weight: 600; cursor: pointer; transition: 0.2s; padding: 8px; border-radius: 6px;
+        }
+        .btn-reset:hover { background: var(--accent-blue); color: #000; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+<div id="sidebar">
+    <div class="app-header">
+        <h2>Crystal Studio</h2>
+        <span class="hud-tag">JEE / Olympiad / Univ</span>
+    </div>
+
+    <!-- Crystal Lattice & Preset Selection -->
+    <div class="control-card">
+        <div class="card-title">Lattice & Structure Presets</div>
+        <div class="field-group">
+            <select id="presetSelect">
+                <optgroup label="Basic Close-Packed Lattices">
+                    <option value="SC">Simple Cubic (SC)</option>
+                    <option value="BCC">Body-Centered Cubic (BCC)</option>
+                    <option value="FCC">Face-Centered Cubic (FCC / CCP)</option>
+                    <option value="HCP">Hexagonal Close Packing (HCP)</option>
+                </optgroup>
+                <optgroup label="Ionic & Covalent Binary Crystals">
+                    <option value="NaCl">NaCl (Rock Salt Structure)</option>
+                    <option value="CsCl">CsCl Structure</option>
+                    <option value="ZnS_Blende">ZnS (Zinc Blende - Cubic Sphalerite)</option>
+                    <option value="ZnS_Wurtzite">ZnS (Wurtzite - Hexagonal Polymorph)</option>
+                    <option value="CaF2">CaF2 (Fluorite Structure)</option>
+                    <option value="Na2O">Na2O (Anti-Fluorite Structure)</option>
+                    <option value="Diamond">Diamond Cubic Structure</option>
+                    <option value="TiO2">TiO2 (Rutile Structure)</option>
+                </optgroup>
+                <optgroup label="Ternary & Complex Structures">
+                    <option value="CaTiO3">CaTiO3 (Perovskite Structure)</option>
+                    <option value="ReO3">ReO3 (Rhenium Trioxide)</option>
+                    <option value="Spinel">MgAl2O4 (Normal Spinel Structure)</option>
+                </optgroup>
+                <optgroup label="Crystal Defects & Imperfections">
+                    <option value="Defect_Schottky">Schottky Defect (Vacancy Pair)</option>
+                    <option value="Defect_Frenkel">Frenkel Defect (Interstitial Cation)</option>
+                    <option value="Defect_FCenter">F-Center / Color Center (Trapped e⁻)</option>
+                </optgroup>
+            </select>
+        </div>
+        <div class="field-group">
+            <label><span>Supercell Grid Size</span></label>
+            <select id="gridSelect">
+                <option value="1">1 × 1 × 1 Unit Cell</option>
+                <option value="2">2 × 2 × 2 Supercell Grid</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 7 Crystal Systems Customizer -->
+    <div class="control-card">
+        <div class="card-title">7 Crystal Systems Parameters</div>
+        <div class="field-group">
+            <label><span>Crystal System Geometry</span></label>
+            <select id="systemSelect">
+                <option value="cubic">Cubic (a=b=c, α=β=γ=90°)</option>
+                <option value="tetrag">Tetragonal (a=b≠c, α=β=γ=90°)</option>
+                <option value="ortho">Orthorhombic (a≠b≠c, α=β=γ=90°)</option>
+                <option value="hex">Hexagonal (a=b≠c, α=β=90°, γ=120°)</option>
+                <option value="rhombo">Rhombohedral / Trigonal (a=b=c, α=β=γ≠90°)</option>
+                <option value="mono">Monoclinic (a≠b≠c, α=γ=90°, β≠90°)</option>
+                <option value="triclinic">Triclinic (a≠b≠c, α≠β≠γ≠90°)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Voids Controls -->
+    <div class="control-card">
+        <div class="card-title">Void Visualizer & Geometry</div>
+        <div class="field-group">
+            <label for="voidSelect">Select Void Types</label>
+            <select id="voidSelect">
+                <!-- Dynamically populated -->
+            </select>
+        </div>
+        <div class="field-group">
+            <label class="toggle-row">
+                <span>Use True Radius Ratio Rules</span>
+                <input type="checkbox" id="trueRatioToggle" checked>
+                <div class="switch"></div>
+            </label>
+        </div>
+    </div>
+
+    <!-- Visual Adjustments & Capping Fix -->
+    <div class="control-card">
+        <div class="card-title">Rendering & Solid Section Clipping</div>
+        <div class="field-group">
+            <label><span>Atom Radius Scale</span> <span id="radiusVal">0.22</span></label>
+            <input type="range" id="radiusSlider" min="0.08" max="0.45" step="0.01" value="0.22">
+        </div>
+        <label class="toggle-row">
+            <span>Show Lattice Atoms</span>
+            <input type="checkbox" id="showAtoms" checked>
+            <div class="switch"></div>
+        </label>
+        <label class="toggle-row">
+            <span>Unit Cell Frame Boundaries</span>
+            <input type="checkbox" id="showBox" checked>
+            <div class="switch"></div>
+        </label>
+        <label class="toggle-row">
+            <span>Slice Atoms at Cell Boundaries</span>
+            <input type="checkbox" id="clipAtoms">
+            <div class="switch"></div>
+        </label>
+        <label class="toggle-row">
+            <span>Auto-Rotate Camera</span>
+            <input type="checkbox" id="autoRotate">
+            <div class="switch"></div>
+        </label>
+    </div>
+
+    <!-- Miller Indices -->
+    <div class="control-card">
+        <div class="card-title">Miller Slicing Plane (h k l)</div>
+        <label class="toggle-row" style="margin-bottom: 8px;">
+            <span>Render Slicing Plane</span>
+            <input type="checkbox" id="showPlane">
+            <div class="switch"></div>
+        </label>
+        <div class="grid-3">
+            <input type="number" id="planeH" value="1" min="0" max="3" title="h">
+            <input type="number" id="planeK" value="1" min="0" max="3" title="k">
+            <input type="number" id="planeL" value="1" min="0" max="3" title="l">
+        </div>
+    </div>
+
+    <!-- Color Legend Card -->
+    <div class="control-card">
+        <div class="card-title">Structure Legend</div>
+        <div class="legend-grid" id="legendBox"></div>
+    </div>
+
+    <button class="btn-reset" id="resetCamBtn">Reset Camera View</button>
+</div>
+
+<div id="viewport">
+    <!-- Info HUD -->
+    <div id="info-hud">
+        <h3 id="infoTitle">Face-Centered Cubic <span class="hud-tag" id="hudTag">FCC</span></h3>
+        
+        <div class="stat-group">
+            <div class="stat-group-title">Crystallographic Physics</div>
+            <div class="stat-row"><span class="stat-label">Effective Units (Z):</span><span class="stat-val" id="statZ">4</span></div>
+            <div class="stat-row"><span class="stat-label">Coordination Number:</span><span class="stat-val" id="statCN">12</span></div>
+            <div class="stat-row"><span class="stat-label">Packing Efficiency:</span><span class="stat-val" id="statPE">74%</span></div>
+            <div class="stat-row"><span class="stat-label">Lattice Relation:</span><span class="stat-val" id="statRel">a√2 = 4r</span></div>
+        </div>
+
+        <div class="stat-group">
+            <div class="stat-group-title">Void Analysis (Per Unit Cell)</div>
+            <div class="stat-row"><span class="stat-label">Triangular Voids:</span><span class="stat-val" id="statTri">0</span></div>
+            <div class="stat-row"><span class="stat-label">Tetrahedral Voids (Td):</span><span class="stat-val" id="statTd">8</span></div>
+            <div class="stat-row"><span class="stat-label">Octahedral Voids (Oh):</span><span class="stat-val" id="statOh">4</span></div>
+            <div class="stat-row"><span class="stat-label">Cubic Voids (Cb):</span><span class="stat-val" id="statCubic">0</span></div>
+            <div class="stat-row"><span class="stat-label">Limiting Radius Ratio:</span><span class="stat-val" id="statRatio">0.225 / 0.414</span></div>
+        </div>
+
+        <div class="stat-group">
+            <div class="stat-group-title">Notes / JEE Concept</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.35;" id="statNotes">
+                CCP lattice of anions with all Td & Oh void sites analyzed.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let scene, camera, renderer, controls, latticeGroup;
+
+// Palette Definition
+const PALETTE = {
+    hostAtom: 0x38bdf8,      // Cyan / Host
+    secondaryAtom: 0xf43f5e, // Rose Cation
+    anionAtom: 0x10b981,     // Emerald Anion
+    voidTd: 0x22c55e,        // Glowing Green
+    voidOh: 0xeab308,        // Glowing Yellow
+    voidCubic: 0xa855f7,     // Glowing Purple
+    millerPlane: 0xec4899,   // Translucent Pink
+    wireframe: 0x475569,     // Slate Blue Box
+    defectVacancy: 0xf87171, // Vacancy Marker
+    electronFCenter: 0xfacc15// F-Center Electron Orb
+};
+
+const PRESETS = {
+    SC: {
+        name: "Simple Cubic", tag: "SC", Z: "1", CN: "6", PE: "52.4%", Rel: "a = 2r", system: "cubic",
+        triCount: "0", tdCount: "0", ohCount: "0", cubicCount: "1", ratio: "0.732 (Cubic)",
+        notes: "Primitive cubic unit cell. Atoms touch along unit cell edges.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "cb", label: "Cubic Void (Center)" }]
+    },
+    BCC: {
+        name: "Body-Centered Cubic", tag: "BCC", Z: "2", CN: "8", PE: "68%", Rel: "a√3 = 4r", system: "cubic",
+        triCount: "0", tdCount: "12 (Distorted)", ohCount: "6 (Distorted)", cubicCount: "0", ratio: "0.291 / 0.155",
+        notes: "Atoms touch along body diagonal. Contains non-spherical distorted voids.",
+        voids: [
+            { id: "none", label: "Hide Voids" },
+            { id: "bcc_oh", label: "BCC Distorted Oh Voids" },
+            { id: "bcc_td", label: "BCC Distorted Td Voids" }
+        ]
+    },
+    FCC: {
+        name: "Face-Centered Cubic", tag: "FCC / CCP", Z: "4", CN: "12", PE: "74%", Rel: "a√2 = 4r", system: "cubic",
+        triCount: "0", tdCount: "8", ohCount: "4", cubicCount: "0", ratio: "0.225 (Td) / 0.414 (Oh)",
+        notes: "ABCABC... close packing. Td voids lie on body diagonals; Oh voids at cell center + edge centers.",
+        voids: [
+            { id: "none", label: "Hide Voids" },
+            { id: "td", label: "Tetrahedral Voids (Td)" },
+            { id: "oh", label: "Octahedral Voids (Oh)" },
+            { id: "both", label: "All Voids (Td + Oh)" }
+        ]
+    },
+    HCP: {
+        name: "Hexagonal Close Packing", tag: "HCP", Z: "6 (Prism)", CN: "12", PE: "74%", Rel: "c/a = √(8/3) ≈ 1.633", system: "hex",
+        triCount: "0", tdCount: "12 (Per Prism)", ohCount: "6 (Per Prism)", cubicCount: "0", ratio: "0.225 (Td) / 0.414 (Oh)",
+        notes: "ABAB... hexagonal close packing modeled as a full 3-cell hexagonal prism for visual clarity (contains 3 body atoms).",
+        voids: [
+            { id: "none", label: "Hide Voids" },
+            { id: "hcp_td", label: "HCP Tetrahedral Voids" },
+            { id: "hcp_oh", label: "HCP Octahedral Voids" }
+        ]
+    },
+    NaCl: {
+        name: "Rock Salt (NaCl)", tag: "NaCl", Z: "4 Na⁺ + 4 Cl⁻", CN: "6 : 6", PE: "79.3%", Rel: "r⁺ + r⁻ = a/2", system: "cubic",
+        triCount: "0", tdCount: "8 (Empty)", ohCount: "4 (Occupied by Na⁺)", cubicCount: "0", ratio: "r⁺/r⁻ = 0.414",
+        notes: "Cl⁻ forms FCC lattice; Na⁺ occupies all Octahedral Voids.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "td", label: "Unoccupied Td Voids" }, { id: "oh", label: "Occupied Oh Voids (Na⁺)" }]
+    },
+    CsCl: {
+        name: "Cesium Chloride", tag: "CsCl", Z: "1 Cs⁺ + 1 Cl⁻", CN: "8 : 8", PE: "68%", Rel: "r⁺ + r⁻ = a√3/2", system: "cubic",
+        triCount: "0", tdCount: "0", ohCount: "0", cubicCount: "1 (Occupied by Cs⁺)", ratio: "r⁺/r⁻ = 0.732",
+        notes: "Cl⁻ forms Simple Cubic lattice; Cs⁺ occupies central Cubic Void.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "cb", label: "Occupied Cubic Void (Cs⁺)" }]
+    },
+    ZnS_Blende: {
+        name: "Zinc Blende (Sphalerite)", tag: "Cubic ZnS", Z: "4 Zn²⁺ + 4 S²⁻", CN: "4 : 4", PE: "74%", Rel: "r⁺ + r⁻ = a√3/4", system: "cubic",
+        triCount: "0", tdCount: "8 (50% Filled)", ohCount: "4 (Empty)", cubicCount: "0", ratio: "r⁺/r⁻ = 0.225",
+        notes: "S²⁻ forms FCC lattice; Zn²⁺ occupies 50% alternate Tetrahedral Voids.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "td", label: "All Td Sites (4 Zn²⁺ + 4 Empty)" }, { id: "oh", label: "Unoccupied Oh Voids" }]
+    },
+    ZnS_Wurtzite: {
+        name: "Wurtzite (Hexagonal ZnS)", tag: "Hex ZnS", Z: "6 Zn²⁺ + 6 S²⁻", CN: "4 : 4", PE: "74%", Rel: "r⁺ + r⁻ = c * 3/8", system: "hex",
+        triCount: "0", tdCount: "12 (50% Filled)", ohCount: "6 (Empty)", cubicCount: "0", ratio: "r⁺/r⁻ = 0.225",
+        notes: "Modeled as full hexagonal prism. S²⁻ forms HCP lattice; Zn²⁺ directly above in alternate Td Voids.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "hcp_td", label: "HCP Td Voids" }]
+    },
+    CaF2: {
+        name: "Fluorite (CaF2)", tag: "CaF2", Z: "4 Ca²⁺ + 8 F⁻", CN: "8 : 4", PE: "74%", Rel: "r⁺ + r⁻ = a√3/4", system: "cubic",
+        triCount: "0", tdCount: "8 (100% Filled by F⁻)", ohCount: "4 (Empty)", cubicCount: "0", ratio: "r⁺/r⁻ = 0.225",
+        notes: "Ca²⁺ forms FCC lattice; F⁻ occupies ALL 8 Tetrahedral Voids.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "td", label: "Occupied Td Voids (F⁻)" }]
+    },
+    Na2O: {
+        name: "Anti-Fluorite (Na2O)", tag: "Na2O", Z: "4 O²⁻ + 8 Na⁺", CN: "4 : 8", PE: "74%", Rel: "r⁺ + r⁻ = a√3/4", system: "cubic",
+        triCount: "0", tdCount: "8 (100% Filled by Na⁺)", ohCount: "4 (Empty)", cubicCount: "0", ratio: "r⁺/r⁻ = 0.225",
+        notes: "O²⁻ forms FCC lattice; Na⁺ occupies ALL 8 Td Voids.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "td", label: "Occupied Td Voids (Na⁺)" }]
+    },
+    Diamond: {
+        name: "Diamond Cubic", tag: "C Diamond", Z: "8 Carbon Atoms", CN: "4", PE: "34%", Rel: "a√3 = 8r", system: "cubic",
+        triCount: "0", tdCount: "8 (50% Filled)", ohCount: "0", cubicCount: "0", ratio: "Covalent Bonded",
+        notes: "FCC Carbon lattice + 4 internal Carbon atoms occupying alternate Td voids.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "td", label: "Alternate Td Voids" }]
+    },
+    TiO2: {
+        name: "Rutile Structure (TiO2)", tag: "TiO2", Z: "2 Ti⁴⁺ + 4 O²⁻", CN: "6 : 3", PE: "68%", Rel: "Tetragonal Cell", system: "tetrag",
+        triCount: "0", tdCount: "0", ohCount: "Distorted Oh", cubicCount: "0", ratio: "r⁺/r⁻ = 0.414",
+        notes: "Ti⁴⁺ at tetragonal corners & body-center; O²⁻ in trigonal planar coordination.",
+        voids: [{ id: "none", label: "Hide Voids" }]
+    },
+    CaTiO3: {
+        name: "Perovskite (CaTiO3)", tag: "CaTiO3", Z: "1 Ca²⁺ + 1 Ti⁴⁺ + 3 O²⁻", CN: "12 : 6 : 2", PE: "78%", Rel: "Cubic Unit Cell", system: "cubic",
+        triCount: "0", tdCount: "0", ohCount: "1 Ti⁴⁺ in Oh Void", cubicCount: "1 Ca²⁺ in Cb", ratio: "Perovskite",
+        notes: "Ca²⁺ at corners, O²⁻ at face centers, Ti⁴⁺ at body center.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "oh", label: "Ti⁴⁺ Central Octahedral Void" }]
+    },
+    ReO3: {
+        name: "Rhenium Trioxide (ReO3)", tag: "ReO3", Z: "1 Re + 3 O", CN: "6 : 2", PE: "52%", Rel: "Open Framework", system: "cubic",
+        triCount: "0", tdCount: "0", ohCount: "Corner Sharing Oh", cubicCount: "1 (Large Empty Void)", ratio: "Open Lattice",
+        notes: "Re at SC corners, O at 12 edge centers.",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "cb", label: "Large Central Void" }]
+    },
+    Spinel: {
+        name: "Normal Spinel (MgAl2O4)", tag: "MgAl2O4", Z: "8 MgAl2O4 / Cell", CN: "4 (Mg) : 6 (Al)", PE: "74%", Rel: "Complex Unit Cell", system: "cubic",
+        triCount: "0", tdCount: "1/8 Filled (Mg²⁺)", ohCount: "1/2 Filled (Al³⁺)", cubicCount: "0", ratio: "Spinel",
+        notes: "O²⁻ forms FCC lattice; Mg²⁺ in 1/8 Td voids; Al³⁺ in 1/2 Oh voids. Visualizer shows 1 primitive FCC sub-cell (1/8th of the true Spinel unit cell).",
+        voids: [{ id: "none", label: "Hide Voids" }, { id: "td", label: "Mg²⁺ Tetrahedral Sites" }, { id: "oh", label: "Al³⁺ Octahedral Sites" }]
+    },
+    Defect_Schottky: {
+        name: "Schottky Defect", tag: "Stoichiometric Defect", Z: "Defect Pair", CN: "6 : 6", PE: "Decreased", Rel: "Density Decreases", system: "cubic",
+        triCount: "0", tdCount: "0", ohCount: "0", cubicCount: "0", ratio: "Equal Vacancies",
+        notes: "Equal number of cations and anions leave lattice sites, creating stoichiometric vacancies.",
+        voids: [{ id: "none", label: "Hide Voids" }]
+    },
+    Defect_Frenkel: {
+        name: "Frenkel Defect", tag: "Dislocation Defect", Z: "Same Z", CN: "4 : 4", PE: "Unchanged", Rel: "Density Constant", system: "cubic",
+        triCount: "0", tdCount: "Displaced Site", ohCount: "0", cubicCount: "0", ratio: "Cation Displaced",
+        notes: "Smaller ion leaves lattice site and occupies an interstitial Td void.",
+        voids: [{ id: "none", label: "Hide Voids" }]
+    },
+    Defect_FCenter: {
+        name: "F-Center (Color Center)", tag: "Metal Excess Defect", Z: "Non-Stoichiometric", CN: "6 : 6", PE: "Paramagnetic", Rel: "Trapped Electron", system: "cubic",
+        triCount: "0", tdCount: "0", ohCount: "0", cubicCount: "0", ratio: "Paramagnetic",
+        notes: "Anion vacancy occupied by a trapped electron, imparting color to crystal.",
+        voids: [{ id: "none", label: "Hide Voids" }]
+    }
+};
+
+function init() {
+    const container = document.getElementById('viewport');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070a12);
+
+    camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+    resetCamera();
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.localClippingEnabled = true;
+    container.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.0);
+    dirLight1.position.set(8, 14, 10);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(PALETTE.hostAtom, 0.4);
+    dirLight2.position.set(-8, -10, -8);
+    scene.add(dirLight2);
+
+    latticeGroup = new THREE.Group();
+    scene.add(latticeGroup);
+
+    // Event Listeners
+    window.addEventListener('resize', onWindowResize);
+    document.getElementById('presetSelect').addEventListener('change', () => {
+        const pKey = document.getElementById('presetSelect').value;
+        if (PRESETS[pKey]) {
+            document.getElementById('systemSelect').value = PRESETS[pKey].system || 'cubic';
+        }
+        updateVoidDropdownOptions();
+        buildLattice();
+    });
+
+    document.getElementById('systemSelect').addEventListener('change', buildLattice);
+
+    document.querySelectorAll('select, input').forEach(el => {
+        el.addEventListener('change', buildLattice);
+    });
+
+    document.getElementById('radiusSlider').addEventListener('input', (e) => {
+        document.getElementById('radiusVal').innerText = parseFloat(e.target.value).toFixed(2);
+        buildLattice();
+    });
+
+    document.getElementById('resetCamBtn').addEventListener('click', resetCamera);
+
+    updateVoidDropdownOptions();
+    buildLattice();
+}
+
+function resetCamera() {
+    camera.position.set(3.2, 2.6, 4.2);
+    if(controls) controls.target.set(0, 0, 0);
+}
+
+function updateVoidDropdownOptions() {
+    const type = document.getElementById('presetSelect').value;
+    const voidSelect = document.getElementById('voidSelect');
+    voidSelect.innerHTML = '';
+    
+    const preset = PRESETS[type];
+    if (preset && preset.voids) {
+        preset.voids.forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v.id;
+            opt.innerText = v.label;
+            voidSelect.appendChild(opt);
+        });
+    }
+}
+
+/**
+ * Calculates Unit Cell Basis Vectors (a, b, c) in 3D Cartesian Space
+ * for any of the 7 Crystal Systems
+ */
+function getLatticeVectors(sys) {
+    let a = 1.0, b = 1.0, c = 1.0;
+    let alpha = 90, beta = 90, gamma = 90;
+
+    if (sys === 'tetrag') { c = 1.4; }
+    else if (sys === 'ortho') { a = 0.85; b = 1.15; c = 1.45; }
+    else if (sys === 'hex') { c = 1.633; gamma = 120; }
+    else if (sys === 'rhombo') { alpha = 82; beta = 82; gamma = 82; }
+    else if (sys === 'mono') { a = 0.85; b = 1.0; c = 1.3; beta = 105; }
+    else if (sys === 'triclinic') { a = 0.8; b = 1.0; c = 1.2; alpha = 75; beta = 100; gamma = 110; }
+
+    const ar = alpha * Math.PI / 180;
+    const br = beta * Math.PI / 180;
+    const gr = gamma * Math.PI / 180;
+
+    const va = new THREE.Vector3(a, 0, 0);
+    const vb = new THREE.Vector3(b * Math.cos(gr), b * Math.sin(gr), 0);
+
+    const cx = c * Math.cos(br);
+    const cy = c * (Math.cos(ar) - Math.cos(br) * Math.cos(gr)) / Math.sin(gr);
+    const cz = c * Math.sqrt(Math.max(0, 1 - Math.cos(ar)**2 - Math.cos(br)**2 - Math.cos(gr)**2 + 2 * Math.cos(ar) * Math.cos(br) * Math.cos(gr))) / Math.sin(gr);
+    const vc = new THREE.Vector3(cx, cy, cz);
+
+    return { va, vb, vc };
+}
+
+/**
+ * Converts Fractional Coordinates (u, v, w) to 3D Cartesian Position Vector
+ */
+function fracToCart(u, v, w, va, vb, vc) {
+    return new THREE.Vector3()
+        .addScaledVector(va, u)
+        .addScaledVector(vb, v)
+        .addScaledVector(vc, w);
+}
+
+function createSphere(pos, r, color, opacity = 1.0, clippingPlanes = null, isVoid = false) {
+    const group = new THREE.Group();
+    const geo = new THREE.SphereGeometry(r, 32, 32);
+    
+    let mat;
+    if (isVoid) {
+        mat = new THREE.MeshPhysicalMaterial({
+            color: color,
+            emissive: color,
+            emissiveIntensity: 0.45,
+            roughness: 0.1,
+            transmission: 0.6,
+            transparent: true,
+            opacity: 0.82,
+            clippingPlanes: clippingPlanes || [],
+            clipShadows: true
+        });
+    } else {
+        mat = new THREE.MeshStandardMaterial({
+            color: color,
+            roughness: 0.25,
+            metalness: 0.15,
+            transparent: opacity < 1.0,
+            opacity: opacity,
+            side: THREE.DoubleSide,
+            clippingPlanes: clippingPlanes || [],
+            clipShadows: true
+        });
+    }
+
+    const mesh = new THREE.Mesh(geo, mat);
+    group.add(mesh);
+
+    if (clippingPlanes && clippingPlanes.length > 0 && !isVoid) {
+        const capGeo = new THREE.SphereGeometry(r * 0.98, 16, 16);
+        const capMat = new THREE.MeshBasicMaterial({
+            color: color,
+            side: THREE.DoubleSide,
+            clippingPlanes: clippingPlanes
+        });
+        const capMesh = new THREE.Mesh(capGeo, capMat);
+        group.add(capMesh);
+    }
+
+    group.position.copy(pos);
+    return group;
+}
+
+function buildLattice() {
+    while(latticeGroup.children.length > 0) {
+        latticeGroup.remove(latticeGroup.children[0]);
+    }
+
+    const type = document.getElementById('presetSelect').value;
+    const sys = document.getElementById('systemSelect').value;
+    const voidType = document.getElementById('voidSelect').value;
+    const rScale = parseFloat(document.getElementById('radiusSlider').value);
+    const gridN = parseInt(document.getElementById('gridSelect').value);
+    const useTrueRatio = document.getElementById('trueRatioToggle').checked;
+
+    const showAtoms = document.getElementById('showAtoms').checked;
+    const showBox = document.getElementById('showBox').checked;
+    const clipAtoms = document.getElementById('clipAtoms').checked;
+    controls.autoRotate = document.getElementById('autoRotate').checked;
+
+    const info = PRESETS[type] || PRESETS.FCC;
+    document.getElementById('infoTitle').innerHTML = `${info.name} <span class="hud-tag">${info.tag}</span>`;
+    document.getElementById('statZ').innerText = info.Z;
+    document.getElementById('statCN').innerText = info.CN;
+    document.getElementById('statPE').innerText = info.PE;
+    document.getElementById('statRel').innerText = info.Rel;
+    document.getElementById('statTri').innerText = info.triCount || "0";
+    document.getElementById('statTd').innerText = info.tdCount;
+    document.getElementById('statOh').innerText = info.ohCount;
+    document.getElementById('statCubic').innerText = info.cubicCount;
+    document.getElementById('statRatio').innerText = info.ratio;
+    document.getElementById('statNotes').innerText = info.notes || "";
+
+    const { va, vb, vc } = getLatticeVectors(sys);
+    const offset = gridN / 2;
+
+    // Outer Unit Cell Boundary Planes for Clipping
+    let clipPlanes = null;
+    if (clipAtoms) {
+        const nA = vb.clone().cross(vc).normalize();
+        const nB = vc.clone().cross(va).normalize();
+        const nC = va.clone().cross(vb).normalize();
+
+        const minCart = fracToCart(-offset, -offset, -offset, va, vb, vc);
+        const maxCart = fracToCart(gridN - offset, gridN - offset, gridN - offset, va, vb, vc);
+
+        clipPlanes = [
+            new THREE.Plane(nA.clone(), -nA.dot(minCart)),
+            new THREE.Plane(nA.clone().negate(), nA.dot(maxCart)),
+            new THREE.Plane(nB.clone(), -nB.dot(minCart)),
+            new THREE.Plane(nB.clone().negate(), nB.dot(maxCart)),
+            new THREE.Plane(nC.clone(), -nC.dot(minCart)),
+            new THREE.Plane(nC.clone().negate(), nC.dot(maxCart))
+        ];
+    }
+
+    // Custom Wireframe Frame
+    if (showBox) {
+        const lineMat = new THREE.LineBasicMaterial({ color: PALETTE.wireframe, linewidth: 2 });
+        const points = [];
+        
+        // Primitive cell parallelepiped edges
+        const edgePairs = [
+            [[0,0,0],[1,0,0]], [[1,0,0],[1,1,0]], [[1,1,0],[0,1,0]], [[0,1,0],[0,0,0]],
+            [[0,0,1],[1,0,1]], [[1,0,1],[1,1,1]], [[1,1,1],[0,1,1]], [[0,1,1],[0,0,1]],
+            [[0,0,0],[0,0,1]], [[1,0,0],[1,0,1]], [[1,1,0],[1,1,1]], [[0,1,0],[0,1,1]]
+        ];
+
+        for (let gx = 0; gx < gridN; gx++) {
+            for (let gy = 0; gy < gridN; gy++) {
+                for (let gz = 0; gz < gridN; gz++) {
+                    const ox = gx - offset;
+                    const oy = gy - offset;
+                    const oz = gz - offset;
+
+                    edgePairs.forEach(pair => {
+                        points.push(fracToCart(ox + pair[0][0], oy + pair[0][1], oz + pair[0][2], va, vb, vc));
+                        points.push(fracToCart(ox + pair[1][0], oy + pair[1][1], oz + pair[1][2], va, vb, vc));
+                    });
+                }
+            }
+        }
+        
+        // Draw the overarching Hexagonal Prism outline for visual clarity if hex system is active
+        if (sys === 'hex') {
+            const hexMat = new THREE.LineBasicMaterial({ color: PALETTE.accentBlue, linewidth: 3, transparent: true, opacity: 0.6 });
+            const hexPts = [];
+            const hB = [[1,0], [1,1], [0,1], [-1,0], [-1,-1], [0,-1]];
+            const z0 = -offset;
+            const z1 = gridN - offset;
+            
+            for(let i=0; i<6; i++) {
+                const next = (i+1)%6;
+                // Bottom Hexagon edges
+                hexPts.push(fracToCart(hB[i][0], hB[i][1], z0, va, vb, vc));
+                hexPts.push(fracToCart(hB[next][0], hB[next][1], z0, va, vb, vc));
+                // Top Hexagon edges
+                hexPts.push(fracToCart(hB[i][0], hB[i][1], z1, va, vb, vc));
+                hexPts.push(fracToCart(hB[next][0], hB[next][1], z1, va, vb, vc));
+                // Vertical Pillar edges
+                hexPts.push(fracToCart(hB[i][0], hB[i][1], z0, va, vb, vc));
+                hexPts.push(fracToCart(hB[i][0], hB[i][1], z1, va, vb, vc));
+            }
+            const hexGeo = new THREE.BufferGeometry().setFromPoints(hexPts);
+            latticeGroup.add(new THREE.LineSegments(hexGeo, hexMat));
+        }
+
+        const frameGeo = new THREE.BufferGeometry().setFromPoints(points);
+        const lineSegments = new THREE.LineSegments(frameGeo, lineMat);
+        latticeGroup.add(lineSegments);
+
+        const axesHelper = new THREE.AxesHelper(1.2);
+        axesHelper.position.copy(fracToCart(-offset, -offset, -offset, va, vb, vc));
+        latticeGroup.add(axesHelper);
+    }
+
+    // Radius Ratio Rules
+    const rTd = useTrueRatio ? rScale * 0.225 : rScale * 0.45;
+    const rOh = useTrueRatio ? rScale * 0.414 : rScale * 0.55;
+    const rCubic = useTrueRatio ? rScale * 0.732 : rScale * 0.65;
+
+    const atomSet = new Map();
+    const pushAtom = (u, v, w, r, color, isVoid = false) => {
+        const pos = fracToCart(u, v, w, va, vb, vc);
+        const key = `${pos.x.toFixed(3)}_${pos.y.toFixed(3)}_${pos.z.toFixed(3)}`;
+        if (!atomSet.has(key)) {
+            atomSet.set(key, { pos, r, color, isVoid });
+        }
+    };
+
+    const corners = [[0,0,0],[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,0,1],[0,1,1],[1,1,1]];
+    const faces = [[0.5,0.5,0],[0.5,0.5,1],[0.5,0,0.5],[0.5,1,0.5],[0,0.5,0.5],[1,0.5,0.5]];
+    const edges = [[0.5,0,0],[0.5,1,0],[0.5,0,1],[0.5,1,1],[0,0.5,0],[1,0.5,0],[0,0.5,1],[1,0.5,1],[0,0,0.5],[1,0,0.5],[0,1,0.5],[1,1,0.5]];
+    const tdPositions = [
+        [0.25,0.25,0.25],[0.75,0.25,0.25],[0.25,0.75,0.25],[0.75,0.75,0.25],
+        [0.25,0.25,0.75],[0.75,0.25,0.75],[0.25,0.75,0.75],[0.75,0.75,0.75]
+    ];
+
+    for (let gx = 0; gx < gridN; gx++) {
+        for (let gy = 0; gy < gridN; gy++) {
+            for (let gz = 0; gz < gridN; gz++) {
+                
+                const addAt = (u, v, w, r, col, isV = false) => {
+                    pushAtom(gx + u - offset, gy + v - offset, gz + w - offset, r, col, isV);
+                };
+
+                if (showAtoms) {
+                    if (type === 'SC') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.hostAtom));
+                    }
+                    else if (type === 'BCC') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.hostAtom));
+                        addAt(0.5, 0.5, 0.5, rScale, PALETTE.secondaryAtom);
+                    }
+                    else if (type === 'FCC') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.hostAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.hostAtom));
+                    }
+                    else if (type === 'HCP') {
+                        // Expanded to render the full 3-cell Hexagonal Prism structurally
+                        const hexBase = [[0,0], [1,0], [1,1], [0,1], [-1,0], [-1,-1], [0,-1]];
+                        hexBase.forEach(p => {
+                            addAt(p[0], p[1], 0, rScale, PALETTE.hostAtom);
+                            addAt(p[0], p[1], 1, rScale, PALETTE.hostAtom);
+                        });
+                        // The 3 Body Atoms inside the prism
+                        const bodyAtoms = [[2/3, 1/3], [-1/3, 1/3], [-1/3, -2/3]];
+                        bodyAtoms.forEach(p => addAt(p[0], p[1], 0.5, rScale, PALETTE.secondaryAtom));
+                    }
+                    else if (type === 'NaCl') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.anionAtom));
+                        addAt(0.5, 0.5, 0.5, rScale * 0.7, PALETTE.secondaryAtom);
+                        edges.forEach(e => addAt(...e, rScale * 0.7, PALETTE.secondaryAtom));
+                    }
+                    else if (type === 'CsCl') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        addAt(0.5, 0.5, 0.5, rScale * 0.9, PALETTE.secondaryAtom);
+                    }
+                    else if (type === 'ZnS_Blende') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.anionAtom));
+                        const altTd = [[0.25,0.25,0.25],[0.75,0.75,0.25],[0.75,0.25,0.75],[0.25,0.75,0.75]];
+                        altTd.forEach(v => addAt(...v, rScale * 0.6, PALETTE.secondaryAtom));
+                    }
+                    else if (type === 'ZnS_Wurtzite') {
+                        // Corrected geometry to show full hexagonal prism with true Td void shifts (3/8 & 7/8)
+                        const hexBase = [[0,0], [1,0], [1,1], [0,1], [-1,0], [-1,-1], [0,-1]];
+                        hexBase.forEach(p => {
+                            addAt(p[0], p[1], 0, rScale, PALETTE.anionAtom);
+                            addAt(p[0], p[1], 1, rScale, PALETTE.anionAtom);
+                            addAt(p[0], p[1], 3/8, rScale * 0.6, PALETTE.secondaryAtom);
+                        });
+                        const bodyAtoms = [[2/3, 1/3], [-1/3, 1/3], [-1/3, -2/3]];
+                        bodyAtoms.forEach(p => {
+                            addAt(p[0], p[1], 0.5, rScale, PALETTE.anionAtom);
+                            addAt(p[0], p[1], 7/8, rScale * 0.6, PALETTE.secondaryAtom);
+                        });
+                    }
+                    else if (type === 'CaF2') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.hostAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.hostAtom));
+                        tdPositions.forEach(v => addAt(...v, rScale * 0.5, PALETTE.secondaryAtom));
+                    }
+                    else if (type === 'Na2O') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.anionAtom));
+                        tdPositions.forEach(v => addAt(...v, rScale * 0.55, PALETTE.secondaryAtom));
+                    }
+                    else if (type === 'Diamond') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.hostAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.hostAtom));
+                        const altTd = [[0.25,0.25,0.25],[0.75,0.75,0.25],[0.75,0.25,0.75],[0.25,0.75,0.75]];
+                        altTd.forEach(v => addAt(...v, rScale, PALETTE.hostAtom));
+                    }
+                    else if (type === 'TiO2') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.secondaryAtom));
+                        addAt(0.5, 0.5, 0.5, rScale, PALETTE.secondaryAtom);
+                        addAt(0.3, 0.3, 0, rScale * 0.7, PALETTE.anionAtom);
+                        addAt(0.7, 0.7, 0, rScale * 0.7, PALETTE.anionAtom);
+                        addAt(0.2, 0.8, 0.5, rScale * 0.7, PALETTE.anionAtom);
+                        addAt(0.8, 0.2, 0.5, rScale * 0.7, PALETTE.anionAtom);
+                    }
+                    else if (type === 'CaTiO3') {
+                        corners.forEach(c => addAt(...c, rScale * 1.1, PALETTE.hostAtom));
+                        faces.forEach(f => addAt(...f, rScale * 0.75, PALETTE.anionAtom));
+                        addAt(0.5, 0.5, 0.5, rScale * 0.85, PALETTE.secondaryAtom);
+                    }
+                    else if (type === 'ReO3') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.secondaryAtom));
+                        edges.forEach(e => addAt(...e, rScale * 0.7, PALETTE.anionAtom));
+                    }
+                    else if (type === 'Spinel') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.anionAtom));
+                        addAt(0.25, 0.25, 0.25, rScale * 0.6, PALETTE.hostAtom);
+                        addAt(0.5, 0.5, 0.5, rScale * 0.75, PALETTE.secondaryAtom);
+                    }
+                    else if (type === 'Defect_Schottky') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach((f, idx) => { if(idx !== 0) addAt(...f, rScale, PALETTE.anionAtom); });
+                        edges.forEach((e, idx) => { if(idx !== 1) addAt(...e, rScale * 0.7, PALETTE.secondaryAtom); });
+                        addAt(0.5, 0.5, 0, rScale, PALETTE.defectVacancy);
+                        addAt(0.5, 1, 0, rScale * 0.7, PALETTE.defectVacancy);
+                    }
+                    else if (type === 'Defect_Frenkel') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach(f => addAt(...f, rScale, PALETTE.anionAtom));
+                        const altTd = [[0.75,0.75,0.25],[0.75,0.25,0.75],[0.25,0.75,0.75]];
+                        altTd.forEach(v => addAt(...v, rScale * 0.6, PALETTE.secondaryAtom));
+                        addAt(0.25, 0.25, 0.25, rScale * 0.6, PALETTE.defectVacancy);
+                        addAt(0.5, 0.25, 0.25, rScale * 0.6, PALETTE.secondaryAtom);
+                    }
+                    else if (type === 'Defect_FCenter') {
+                        corners.forEach(c => addAt(...c, rScale, PALETTE.anionAtom));
+                        faces.forEach((f, idx) => { if(idx !== 2) addAt(...f, rScale, PALETTE.anionAtom); });
+                        addAt(0.5, 0, 0.5, rScale * 0.5, PALETTE.electronFCenter);
+                        addAt(0.5, 0.5, 0.5, rScale * 0.7, PALETTE.secondaryAtom);
+                        edges.forEach(e => addAt(...e, rScale * 0.7, PALETTE.secondaryAtom));
+                    }
+                }
+
+                // Voids Placement
+                if (voidType !== 'none') {
+                    if (voidType === 'cb') addAt(0.5, 0.5, 0.5, rCubic, PALETTE.voidCubic, true);
+                    if (voidType === 'td' || voidType === 'both') {
+                        tdPositions.forEach(v => addAt(...v, rTd, PALETTE.voidTd, true));
+                    }
+                    if (voidType === 'oh' || voidType === 'both') {
+                        addAt(0.5, 0.5, 0.5, rOh, PALETTE.voidOh, true);
+                        edges.forEach(e => addAt(...e, rOh, PALETTE.voidOh, true));
+                    }
+                    if (voidType === 'bcc_oh') {
+                        faces.forEach(f => addAt(...f, rOh * 0.75, PALETTE.voidOh, true));
+                        edges.forEach(e => addAt(...e, rOh * 0.75, PALETTE.voidOh, true));
+                    }
+                    if (voidType === 'bcc_td') {
+                        const bccTd = [
+                            [0.5, 0.25, 0], [0.5, 0.75, 0], [0.25, 0.5, 0], [0.75, 0.5, 0],
+                            [0.5, 0, 0.25], [0.5, 0, 0.75], [0.25, 0, 0.5], [0.75, 0, 0.5]
+                        ];
+                        bccTd.forEach(v => addAt(...v, rTd * 0.8, PALETTE.voidTd, true));
+                    }
+                    if (voidType === 'hcp_td') {
+                        // Expanded Tetrahedral voids to match full hexagonal prism
+                        const hexBase = [[0,0], [1,0], [1,1], [0,1], [-1,0], [-1,-1], [0,-1]];
+                        hexBase.forEach(p => {
+                            addAt(p[0], p[1], 3/8, rTd, PALETTE.voidTd, true);
+                            addAt(p[0], p[1], 5/8, rTd, PALETTE.voidTd, true);
+                        });
+                        const bodyAtoms = [[2/3, 1/3], [-1/3, 1/3], [-1/3, -2/3]];
+                        bodyAtoms.forEach(p => {
+                            addAt(p[0], p[1], 1/8, rTd, PALETTE.voidTd, true);
+                            addAt(p[0], p[1], 7/8, rTd, PALETTE.voidTd, true);
+                        });
+                    }
+                    if (voidType === 'hcp_oh') {
+                        // Corrected Octahedral voids (6 interior sites for a full hexagonal prism)
+                        const cSites = [[1/3, 2/3], [-2/3, -1/3], [1/3, -1/3]];
+                        cSites.forEach(p => {
+                            addAt(p[0], p[1], 1/4, rOh, PALETTE.voidOh, true);
+                            addAt(p[0], p[1], 3/4, rOh, PALETTE.voidOh, true);
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    atomSet.forEach(data => {
+        const mesh = createSphere(data.pos, data.r, data.color, 1.0, clipPlanes, data.isVoid);
+        latticeGroup.add(mesh);
+    });
+
+    if (document.getElementById('showPlane').checked) {
+        renderMillerPlane(gridN, va, vb, vc);
+    }
+
+    updateLegend(type, voidType, showAtoms);
+}
+
+function renderMillerPlane(gridN, va, vb, vc) {
+    const h = parseInt(document.getElementById('planeH').value) || 0;
+    const k = parseInt(document.getElementById('planeK').value) || 0;
+    const l = parseInt(document.getElementById('planeL').value) || 0;
+
+    if (h === 0 && k === 0 && l === 0) return;
+
+    const offset = gridN / 2;
+    
+    // Reciprocal Lattice Vectors for Plane Normal Calculation
+    const volume = va.dot(vb.clone().cross(vc));
+    if (Math.abs(volume) < 1e-6) return;
+
+    const aStar = vb.clone().cross(vc).divideScalar(volume);
+    const bStar = vc.clone().cross(va).divideScalar(volume);
+    const cStar = va.clone().cross(vb).divideScalar(volume);
+
+    const normal = new THREE.Vector3()
+        .addScaledVector(aStar, h)
+        .addScaledVector(bStar, k)
+        .addScaledVector(cStar, l);
+
+    const len = normal.length();
+    if (len === 0) return;
+    normal.normalize();
+
+    const distance = 1.0 / len;
+
+    const planeGeo = new THREE.PlaneGeometry(gridN * 4, gridN * 4);
+    const planeMat = new THREE.MeshBasicMaterial({
+        color: PALETTE.millerPlane,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55
+    });
+
+    const mesh = new THREE.Mesh(planeGeo, planeMat);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+    
+    const centerShift = fracToCart(-offset, -offset, -offset, va, vb, vc);
+    mesh.position.copy(normal).multiplyScalar(distance).add(centerShift);
+
+    latticeGroup.add(mesh);
+}
+
+function updateLegend(type, voidType, showAtoms) {
+    const box = document.getElementById('legendBox');
+    box.innerHTML = '';
+
+    const addLegend = (colorHex, text) => {
+        box.innerHTML += `
+            <div class="legend-item">
+                <span class="legend-dot" style="background:${colorHex}"></span>
+                <span>${text}</span>
+            </div>`;
+    };
+
+    if (showAtoms) {
+        if (type === 'NaCl') {
+            addLegend('#10b981', 'Cl⁻ Anions (FCC Grid)');
+            addLegend('#f43f5e', 'Na⁺ Cations (Octahedral Voids)');
+        } else if (type === 'CsCl') {
+            addLegend('#10b981', 'Cl⁻ Anions (Corners)');
+            addLegend('#f43f5e', 'Cs⁺ Cation (Body Center)');
+        } else if (type === 'ZnS_Blende' || type === 'ZnS_Wurtzite') {
+            addLegend('#10b981', 'S²⁻ Anions');
+            addLegend('#f43f5e', 'Zn²⁺ Cations (Alternate Td Voids)');
+        } else if (type === 'CaF2') {
+            addLegend('#38bdf8', 'Ca²⁺ Cations (FCC Grid)');
+            addLegend('#f43f5e', 'F⁻ Anions (All Td Voids)');
+        } else if (type === 'Na2O') {
+            addLegend('#10b981', 'O²⁻ Anions (FCC Grid)');
+            addLegend('#f43f5e', 'Na⁺ Cations (All Td Voids)');
+        } else if (type === 'CaTiO3') {
+            addLegend('#38bdf8', 'Ca²⁺ (Corners)');
+            addLegend('#10b981', 'O²⁻ (Face Centers)');
+            addLegend('#f43f5e', 'Ti⁴⁺ (Body Center Oh Void)');
+        } else if (type === 'Defect_Schottky') {
+            addLegend('#10b981', 'Cl⁻ Anion');
+            addLegend('#f43f5e', 'Na⁺ Cation');
+            addLegend('#f87171', 'Schottky Vacancy Site');
+        } else if (type === 'Defect_FCenter') {
+            addLegend('#facc15', 'F-Center (Trapped e⁻)');
+        } else {
+            addLegend('#38bdf8', 'Lattice Host Atoms');
+            if (type === 'BCC' || type === 'HCP') addLegend('#f43f5e', 'Internal Layer Atoms');
+        }
+    }
+
+    if (voidType === 'td' || voidType === 'both' || voidType === 'bcc_td' || voidType === 'hcp_td') addLegend('#22c55e', 'Tetrahedral Void (Td)');
+    if (voidType === 'oh' || voidType === 'both' || voidType === 'bcc_oh' || voidType === 'hcp_oh') addLegend('#eab308', 'Octahedral Void (Oh)');
+    if (voidType === 'cb') addLegend('#a855f7', 'Cubic Void (Cb)');
+    if (document.getElementById('showPlane').checked) addLegend('#ec4899', 'Miller Plane (h k l)');
+}
+
+function onWindowResize() {
+    const container = document.getElementById('viewport');
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+}
+
+window.onload = () => {
+    init();
+    animate();
+};
+</script>
+</body>
+</html>
